@@ -2515,7 +2515,75 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+/// Infinite Remote build-time configuration.
+///
+/// Values are baked into the binary at compile time through environment
+/// variables, so one source tree produces both apps:
+///
+/// - `IR_APP_NAME`          app name (default "Infinite Remote")
+/// - `IR_CONN_TYPE`         "incoming" builds QuickSupport (ID/password only)
+/// - `IR_RENDEZVOUS_SERVER` ID server host, e.g. "id.infinitesolutions.co.in"
+/// - `IR_RELAY_SERVER`      relay server host
+/// - `IR_API_SERVER`        optional API server URL
+/// - `IR_PUB_KEY`           public key of the ID server (id_ed25519.pub)
+///
+/// When the server variables are empty the public RustDesk servers are used,
+/// which is fine for testing only.
+fn apply_infinite_build_config() {
+    fn env_value(v: Option<&'static str>) -> Option<&'static str> {
+        v.map(str::trim).filter(|s| !s.is_empty())
+    }
+
+    let app_name = env_value(option_env!("IR_APP_NAME")).unwrap_or("Infinite Remote");
+    *config::APP_NAME.write().unwrap() = app_name.to_owned();
+
+    let mut hard = config::HARD_SETTINGS.write().unwrap();
+    let mut overwrite = config::OVERWRITE_SETTINGS.write().unwrap();
+    let mut default_local = config::DEFAULT_LOCAL_SETTINGS.write().unwrap();
+
+    let servers = [
+        (
+            keys::OPTION_CUSTOM_RENDEZVOUS_SERVER,
+            env_value(option_env!("IR_RENDEZVOUS_SERVER")),
+        ),
+        ("relay-server", env_value(option_env!("IR_RELAY_SERVER"))),
+        (
+            keys::OPTION_API_SERVER,
+            env_value(option_env!("IR_API_SERVER")),
+        ),
+        (keys::OPTION_KEY, env_value(option_env!("IR_PUB_KEY"))),
+    ];
+    for (key, value) in servers {
+        if let Some(value) = value {
+            overwrite.insert(key.to_owned(), value.to_owned());
+        }
+    }
+
+    if env_value(option_env!("IR_CONN_TYPE")) == Some("incoming") {
+        // QuickSupport: runs without installing, shows only ID and password,
+        // always asks the customer before a session starts, and uses a
+        // one-time password that changes after each session.
+        hard.insert("conn-type".to_owned(), "incoming".to_owned());
+        hard.insert("disable-installation".to_owned(), "Y".to_owned());
+        hard.insert("disable-settings".to_owned(), "Y".to_owned());
+        hard.insert("disable-ab".to_owned(), "Y".to_owned());
+        hard.insert("disable-account".to_owned(), "Y".to_owned());
+        overwrite.insert(keys::OPTION_APPROVE_MODE.to_owned(), "click".to_owned());
+        overwrite.insert(
+            keys::OPTION_VERIFICATION_METHOD.to_owned(),
+            "use-temporary-password".to_owned(),
+        );
+    } else {
+        // Full agent app: record every outgoing support session by default.
+        default_local.insert(
+            keys::OPTION_ALLOW_AUTO_RECORD_OUTGOING.to_owned(),
+            "Y".to_owned(),
+        );
+    }
+}
+
 pub fn load_custom_client() {
+    apply_infinite_build_config();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());

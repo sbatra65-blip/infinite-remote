@@ -72,6 +72,20 @@ IDI_APP_ICON            ICON                    "resources\\app_icon.ico"
 #define VERSION_AS_STRING "1.0.0"
 #endif
 
+// Infinite Remote branding. IR_QUICKSUPPORT is defined by runner/CMakeLists.txt
+// when the IR_CONN_TYPE environment variable is "incoming" (QuickSupport build).
+#ifdef IR_QUICKSUPPORT
+#define IR_PRODUCT_NAME "Infinite QuickSupport"
+#define IR_FILE_DESCRIPTION "Infinite QuickSupport - remote help from Infinite Solutions"
+#define IR_INTERNAL_NAME "InfiniteQuickSupport"
+#define IR_ORIGINAL_FILENAME "InfiniteQuickSupport.exe"
+#else
+#define IR_PRODUCT_NAME "Infinite Remote"
+#define IR_FILE_DESCRIPTION "Infinite Remote - remote support by Infinite Solutions"
+#define IR_INTERNAL_NAME "InfiniteRemote"
+#define IR_ORIGINAL_FILENAME "InfiniteRemote.exe"
+#endif
+
 VS_VERSION_INFO VERSIONINFO
  FILEVERSION VERSION_AS_NUMBER
  PRODUCTVERSION VERSION_AS_NUMBER
@@ -89,13 +103,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "Purslane Tech Pte. Ltd." "\0"
-            VALUE "FileDescription", "RustDesk Remote Desktop" "\0"
+            VALUE "CompanyName", "Infinite Solutions" "\0"
+            VALUE "FileDescription", IR_FILE_DESCRIPTION "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "rustdesk" "\0"
-            VALUE "LegalCopyright", "Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved." "\0"
-            VALUE "OriginalFilename", "rustdesk.exe" "\0"
-            VALUE "ProductName", "RustDesk" "\0"
+            VALUE "InternalName", IR_INTERNAL_NAME "\0"
+            VALUE "LegalCopyright", "Infinite Solutions. Based on RustDesk, Copyright © Purslane Tech Pte. Ltd. Licensed under AGPL-3.0." "\0"
+            VALUE "OriginalFilename", IR_ORIGINAL_FILENAME "\0"
+            VALUE "ProductName", IR_PRODUCT_NAME "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END
