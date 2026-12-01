@@ -181,6 +181,15 @@ jobs:
           ./build.py --flutter --hwcodec --unix-file-copy-paste ${{ matrix.mac.build-args }}
           ls -la "./flutter/build/macos/Build/Products/Release/"
 
+      - name: Ad-hoc sign the app bundle
+        # build.py copies the service binary into the bundle after Xcode signs it, which
+        # breaks the signature; macOS then reports the app as "damaged". Re-sign ad hoc
+        # until a Developer ID certificate is available.
+        run: |
+          app="./flutter/build/macos/Build/Products/Release/${IR_APP_NAME}.app"
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+
       - name: Create dmg
         run: |
           CREATE_DMG="$(readlink -f "$(command -v create-dmg)")"
